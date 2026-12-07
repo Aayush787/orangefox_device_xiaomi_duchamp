@@ -1,0 +1,844 @@
+diff --git a/partitions.hpp b/partitions.hpp
+index ea1f80b..19f7699 100644
+--- a/partitions.hpp
++++ b/partitions.hpp
+@@ -324,6 +324,7 @@ private:
+ 	bool Is_Super;								  // States whether partition should be loaded from the super partition
+ 
+ friend class TWPartitionManager;
++friend class twrpRepacker;
+ friend class DataManager;
+ friend class GUIPartitionList;
+ friend class GUIAction;
+diff --git a/twrpRepacker.cpp b/twrpRepacker.cpp
+index ca3f824..6fbeb82 100755
+--- a/twrpRepacker.cpp
++++ b/twrpRepacker.cpp
+@@ -20,6 +20,11 @@
+ */
+ 
+ #include <string>
++#include <sys/stat.h>
++#include <array>
++#include <fstream>
++#include <cstdint>
++#include <cstring>
+ 
+ #include "data.hpp"
+ #include "partitions.hpp"
+@@ -125,6 +130,58 @@ static bool is_AB_for_repacker() {
+ 	return !slot.empty();
+ }
+ 
++
++#include "vendor_boot_avb.hpp"
++
++using VendorRamdiskTable = std::array<unsigned char, 216>;
++
++static uint32_t Read_LE32(const unsigned char* p) {
++    return uint32_t(p[0]) |
++           (uint32_t(p[1]) << 8) |
++           (uint32_t(p[2]) << 16) |
++           (uint32_t(p[3]) << 24);
++}
++
++static bool Read_V4_Table(const std::string& image,
++                          const std::string& dir,
++                          VendorRamdiskTable& table) {
++    unsigned char header[12] {};
++    std::ifstream img(image, std::ios::binary);
++
++    if (!img.read(reinterpret_cast<char*>(header), sizeof(header)) ||
++        std::memcmp(header, "VNDRBOOT", 8) != 0 ||
++        Read_LE32(header + 8) != 4)
++        return false;
++
++    std::ifstream input(dir + "ramdisk_table", std::ios::binary);
++
++    if (!input.read(reinterpret_cast<char*>(table.data()), table.size()) ||
++        input.peek() != std::char_traits<char>::eof())
++        return false;
++
++    const auto* platform = table.data();
++    const auto* recovery = table.data() + 108;
++
++    const char platform_name[32] = {};
++    const char recovery_name[32] = "recovery";
++
++    const uint32_t platform_size = Read_LE32(platform);
++    const uint32_t recovery_size = Read_LE32(recovery);
++
++    return platform_size != 0 &&
++           recovery_size != 0 &&
++           Read_LE32(platform + 4) == 0 &&
++           Read_LE32(recovery + 4) == platform_size &&
++           Read_LE32(platform + 8) == 1 &&
++           Read_LE32(recovery + 8) == 2 &&
++           std::memcmp(platform + 12, platform_name, 32) == 0 &&
++           std::memcmp(recovery + 12, recovery_name, 32) == 0 &&
++           TWFunc::Get_File_Size(dir + "vendor_ramdisk_.cpio") ==
++               platform_size &&
++           TWFunc::Get_File_Size(dir + "vendor_ramdisk_recovery.cpio") ==
++               recovery_size;
++}
++
+ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const struct Repack_Options_struct& Repack_Options) {
+ 	if (!TWFunc::Path_Exists(TWFunc::Get_MagiskBoot())) {
+ 		LOGERR("Image repacking tool not present in this TWRP build!");
+@@ -140,14 +197,13 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 	#if defined(BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT) || defined(FOX_VENDOR_BOOT_RECOVERY)
+ 		dest_partition = "/vendor_boot";
+ 		is_vendor_boot = true;
+-		if (DataManager::GetIntValue("tw_boot_header_version") > 3) {
++		if (DataManager::GetIntValue("tw_boot_header_version") == 4) {
+ 			is_vendor_boot_v4 = true;
+ 			ramdisk_cpio = "vendor_ramdisk_recovery.cpio";
+-			if (!TWFunc::Path_Exists(ramdisk_cpio) && TWFunc::Path_Exists("vendor_ramdisk/recovery.cpio"))
+-				ramdisk_cpio = "vendor_ramdisk/recovery.cpio";
+ 			LOGINFO("Vendor_boot with v4+ header\n");
+ 		} else {
+-			LOGINFO("Vendor_boot with lower than v4 header\n");
++			LOGERR("Unsupported vendor_boot header for 008 dry-run\n");
++            return false;
+ 		}
+ 	#else
+ 		// we shouldn't reach here, because of the code in twrpRepacker::Flash_Current_Twrp(); but if we do, then handle it
+@@ -156,6 +212,11 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 		}
+ 	#endif
+ 
++	if (is_vendor_boot_v4 && Repack_Options.Type != REPLACE_RAMDISK) {
++		LOGERR("Unsupported vendor_boot v4 repack operation\n");
++		return false;
++	}
++
+ 	if (is_vendor_boot || is_vendor_boot_v4) {
+ 		// placeholder for any specific vendor_boot stuff;
+ 		// in the meantime, stop the compiler's complaints about unused variables
+@@ -170,7 +231,45 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 		gui_msg(Msg(msg::kError, "unable_to_locate=Unable to locate {1}.")(dest_partition.c_str()));
+ 		return false;
+ 	}
+-	if (!Backup_Image_For_Repack(part, REPACK_ORIG_DIR, Repack_Options.Backup_First, gui_lookup("repack", "Repack")))
++
++    const std::string vendor_boot_slot =
++        android::base::GetProperty("ro.boot.slot_suffix", "");
++
++    const std::string vendor_boot_target =
++        "/dev/block/by-name/vendor_boot" + vendor_boot_slot;
++
++    dev_t vendor_boot_device = 0;
++
++    auto vendor_boot_target_ok = [&](bool capture) -> bool {
++        struct stat actual_st {}, expected_st {};
++
++        if ((vendor_boot_slot != "_a" &&
++             vendor_boot_slot != "_b") ||
++            android::base::GetProperty("ro.boot.slot_suffix", "") !=
++                vendor_boot_slot ||
++            dest_partition != "/vendor_boot" ||
++            !part->Is_SlotSelect() ||
++            PartitionManager.Get_Active_Slot_Display() !=
++                (vendor_boot_slot == "_a" ? "A" : "B") ||
++            stat(part->Actual_Block_Device.c_str(), &actual_st) != 0 ||
++            stat(vendor_boot_target.c_str(), &expected_st) != 0 ||
++            !S_ISBLK(actual_st.st_mode) ||
++            !S_ISBLK(expected_st.st_mode) ||
++            actual_st.st_rdev != expected_st.st_rdev)
++            return false;
++
++        if (capture)
++            vendor_boot_device = actual_st.st_rdev;
++
++        return actual_st.st_rdev == vendor_boot_device;
++    };
++
++    if (is_vendor_boot_v4 && !vendor_boot_target_ok(true)) {
++        LOGERR("Unsafe vendor_boot slot selection\n");
++        return false;
++    }
++
++    if (!Backup_Image_For_Repack(part, REPACK_ORIG_DIR, Repack_Options.Backup_First, gui_lookup("repack", "Repack")))
+ 		return false;
+ 	DataManager::SetProgress(.25);
+ 	if (Repack_Options.Type == REPLACE_RAMDISK_UNPACKED) {
+@@ -183,6 +282,29 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 	}
+ 	if (image_ramdisk_format.empty())
+ 		return false;
++
++    VendorRamdiskTable original_table {}, donor_table {};
++
++    if (is_vendor_boot_v4) {
++        if (!Read_V4_Table(std::string(REPACK_ORIG_DIR) + "boot.img",
++                           REPACK_ORIG_DIR, original_table) ||
++            !Read_V4_Table(std::string(REPACK_NEW_DIR) + "boot.img",
++                           REPACK_NEW_DIR, donor_table)) {
++            LOGERR("Unsupported vendor_boot v4 fragment layout\n");
++            return false;
++        }
++
++        for (size_t offset : {size_t(0), size_t(108)}) {
++            if (std::memcmp(original_table.data() + offset + 8,
++                            donor_table.data() + offset + 8, 100) != 0) {
++                LOGERR("Vendor_boot fragment metadata mismatch\n");
++                return false;
++            }
++        }
++
++        LOGINFO("Vendor_boot input fragment tables validated\n");
++    }
++
+ 	DataManager::SetProgress(.5);
+ 	gui_msg(Msg("repacking_image=Repacking {1}...")(part->Get_Display_Name()));
+ #if defined(OF_RECOVERY_AB_FULL_REFLASH_RAMDISK) && defined(OF_AB_DEVICE_WITH_RECOVERY_PARTITION)
+@@ -221,7 +343,9 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 	if (Repack_Options.Disable_Force_Encrypt)
+ 		LOGERR("Disabling force encrypt is not implemented yet\n");
+ 	std::string command = "cd " + path + " && " + TWFunc::Get_MagiskBoot() + " repack ";
+-	if (original_ramdisk_format != image_ramdisk_format) {
++	if (is_vendor_boot_v4)
++		command = "unset PATCHVBMETAFLAG; " + command + "-n ";
++	if (!is_vendor_boot_v4 && original_ramdisk_format != image_ramdisk_format) {
+ 		recompress = true;
+ 	}
+ 
+@@ -246,14 +370,118 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 		return false;
+ 	}
+ 
++	if (is_vendor_boot_v4) {
++		std::string candidate = path + "new-boot.img";
++		std::string verify_dir = std::string(REPACK_NEW_DIR) + "verify/";
++		if (!TWFunc::Path_Exists(candidate) ||
++		    TWFunc::Get_File_Size(candidate) == 0 ||
++		    TWFunc::Get_File_Size(candidate) >
++		        TWFunc::Get_File_Size(path + "boot.img") ||
++		    Unpack_Image(candidate, verify_dir, false).empty() ||
++		    TWFunc::Get_File_Size(verify_dir + "ramdisk_table") != 216) {
++			LOGERR("Vendor_boot output validation failed\n");
++			return false;
++		}
++
++
++        VendorRamdiskTable candidate_table {};
++        VendorRamdiskTable expected_table = original_table;
++
++        // Only the recovery fragment size may change.
++        std::memcpy(expected_table.data() + 108,
++                    donor_table.data() + 108, 4);
++
++        if (!Read_V4_Table(candidate, verify_dir, candidate_table) ||
++            candidate_table != expected_table) {
++            LOGERR("Vendor_boot output fragment table mismatch\n");
++            return false;
++        }
++
++        LOGINFO("Vendor_boot output fragment table validated\n");
++
++		for (const auto* name : {"header", "dtb", "bootconfig",
++		                        "vendor_ramdisk_.cpio",
++		                        "vendor_ramdisk_recovery.cpio"}) {
++			if (TWFunc::Exec_Cmd("cmp -s " + path + name + " " +
++			                     verify_dir + name) != 0) {
++				LOGERR("Vendor_boot component mismatch: %s\n", name);
++				return false;
++			}
++		}
++		LOGINFO("Vendor_boot component validation passed\n");
++
++        if (!ValidateVendorBootAvb(
++                std::string(REPACK_ORIG_DIR) + "boot.img",
++                candidate)) {
++            LOGERR("Vendor_boot AVB validation failed; image not flashed\n");
++            return false;
++        }
++
++        LOGINFO("Vendor_boot AVB validation passed\n");
++
++		LOGINFO("Vendor_boot candidate validated: %s\n", candidate.c_str());
++
++        if (!vendor_boot_target_ok(false) ||
++            TWFunc::Exec_Cmd(
++                "cmp -s " + std::string(REPACK_ORIG_DIR) +
++                "boot.img " + vendor_boot_target) != 0) {
++            LOGERR("Vendor_boot target changed before flashing\n");
++            return false;
++        }
++
++        LOGINFO("Vendor_boot pre-flash verification passed\n");
++
++	}
++
+ 	DataManager::SetProgress(.75);
+ 	std::string file = "new-boot.img";
++	std::string previous_flash_partition;
++	DataManager::GetValue("tw_flash_partition", previous_flash_partition);
++
++	const bool previous_flash_permission = part->Can_Flash_Img;
++
++	if (is_vendor_boot_v4) {
++		part->Can_Flash_Img = true;
++	}
++
+ 	DataManager::SetValue("tw_flash_partition", dest_partition + ";");
+-	if (!PartitionManager.Flash_Image(path, file)) {
++	const bool flash_result = PartitionManager.Flash_Image(path, file);
++
++	part->Can_Flash_Img = previous_flash_permission;
++	DataManager::SetValue("tw_flash_partition", previous_flash_partition);
++
++	if (!flash_result) {
++        if (is_vendor_boot_v4) {
++            gui_print("Vendor_boot flash failed. "
++                      "Do not reboot until partition integrity is verified.\n");
++        }
++
+ 		LOGINFO("Error flashing new image\n");
+ 		return false;
+ 	}
+ 	DataManager::SetProgress(1);
++
++    if (is_vendor_boot_v4) {
++        sync();
++
++        if (!vendor_boot_target_ok(false) ||
++            TWFunc::Exec_Cmd(
++                "cmp -s " + std::string(REPACK_ORIG_DIR) +
++                "new-boot.img " + vendor_boot_target) != 0) {
++            LOGERR("Vendor_boot readback verification failed\n");
++            gui_print("Vendor_boot verification failed. "
++                      "Do not reboot; restore a verified backup.\n");
++            return false;
++        }
++
++        LOGINFO("Vendor_boot full partition readback passed\n");
++
++        TWFunc::removeDir(REPACK_ORIG_DIR, false);
++        TWFunc::removeDir(REPACK_NEW_DIR, false);
++
++        LOGINFO("Vendor_boot ramdisk installed to current slot only\n");
++		return true;
++	}
+ 	if (part->Is_SlotSelect() && (Repack_Options.Type == REPLACE_RAMDISK || Repack_Options.Type == REPLACE_RAMDISK_UNPACKED)) {
+ 		LOGINFO("Switching slots to flash ramdisk to both partitions\n");
+ 		string Current_Slot = PartitionManager.Get_Active_Slot_Display();
+@@ -322,6 +550,10 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ }
+ 
+ bool twrpRepacker::Flash_Current_Twrp() {
++#if defined(FOX_VENDOR_BOOT_RECOVERY) || defined(BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT)
++	LOGERR("Automatic vendor_boot reflash blocked during 008 testing\n");
++	return false;
++#endif
+ #ifndef OF_RECOVERY_AB_FULL_REFLASH_RAMDISK
+ 	// A/B with dedicated recovery partition
+ 	std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
+diff --git a/vendor_boot_avb.hpp b/vendor_boot_avb.hpp
+new file mode 100644
+index 0000000..b5dfd01
+--- /dev/null
++++ b/vendor_boot_avb.hpp
+@@ -0,0 +1,502 @@
++#pragma once
++
++// Adapted from NEESCHAL-3 OrangeFox Rodin.
++// Reference: 842c3a5fd32855d6fcabaf645da41b42e82d4813
++
++#include <libavb/libavb.h>
++#include <openssl/sha.h>
++#include <sys/stat.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <algorithm>
++#include <cerrno>
++#include <cinttypes>
++#include <cstddef>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <string>
++#include <vector>
++
++
++
++static bool VendorBootPayloadSize(
++        int fd, uint64_t size, uint64_t& payload) {
++    uint8_t h[2128] {};
++
++    if (size != 67108864 ||
++        pread(fd, h, sizeof(h), 0) !=
++            static_cast<ssize_t>(sizeof(h)))
++        return false;
++
++    auto le32 = [&](size_t off) -> uint32_t {
++        return uint32_t(h[off]) |
++               (uint32_t(h[off + 1]) << 8) |
++               (uint32_t(h[off + 2]) << 16) |
++               (uint32_t(h[off + 3]) << 24);
++    };
++
++    if (memcmp(h, "VNDRBOOT", 8) != 0 ||
++        le32(8) != 4 ||
++        le32(12) != 4096 ||
++        le32(2096) != sizeof(h) ||
++        le32(2112) != 216 ||
++        le32(2116) != 2 ||
++        le32(2120) != 108)
++        return false;
++
++    auto align = [](uint64_t n) -> uint64_t {
++        return (n + 4095) & ~uint64_t(4095);
++    };
++
++    payload = align(sizeof(h)) +
++              align(le32(24)) +
++              align(le32(2100)) +
++              align(le32(2112)) +
++              align(le32(2124));
++
++    return payload <= size;
++}
++
++static bool VendorBootZeroTail(
++        int fd, uint64_t offset, uint64_t size) {
++    std::vector<uint8_t> buffer(65536);
++
++    while (offset < size) {
++        const size_t n = std::min<uint64_t>(
++            size - offset, buffer.size());
++
++        if (pread(fd, buffer.data(), n, offset) !=
++                static_cast<ssize_t>(n) ||
++            !std::all_of(buffer.begin(), buffer.begin() + n,
++                         [](uint8_t b) { return b == 0; }))
++            return false;
++
++        offset += n;
++    }
++
++    return true;
++}
++
++static bool RefreshVendorBootAvbHash(
++	const std::string& image_path,
++    bool verify_only,
++    std::vector<uint8_t>* metadata) {
++
++	int fd = open(image_path.c_str(), (verify_only ? O_RDONLY : O_RDWR) | O_CLOEXEC | O_NOFOLLOW);
++	if (fd < 0) {
++		LOGERR("Vendor_boot AVB: cannot open %s: %s\n",
++			image_path.c_str(), strerror(errno));
++		return false;
++	}
++
++	auto fail = [&](const char* reason) {
++		LOGERR("Vendor_boot AVB: %s\n", reason);
++		close(fd);
++		return false;
++	};
++
++	struct stat st {};
++	if (fstat(fd, &st) != 0 ||
++            !S_ISREG(st.st_mode) ||
++            st.st_size != 67108864 ||
++	    st.st_size < static_cast<off_t>(sizeof(AvbFooter))) {
++		return fail("invalid vendor_boot image size");
++	}
++
++	AvbFooter footer_raw {};
++	if (pread(fd,
++	          &footer_raw,
++	          sizeof(footer_raw),
++	          st.st_size - sizeof(footer_raw)) !=
++	    static_cast<ssize_t>(sizeof(footer_raw))) {
++		return fail("unable to read AVB footer");
++	}
++
++	AvbFooter footer {};
++	if (!avb_footer_validate_and_byteswap(
++			&footer_raw, &footer)) {
++		return fail("invalid AVB footer");
++	}
++
++	if (footer.vbmeta_size < sizeof(AvbVBMetaImageHeader) ||
++	    footer.vbmeta_offset > static_cast<uint64_t>(st.st_size) ||
++	    footer.vbmeta_size >
++	        static_cast<uint64_t>(st.st_size) - footer.vbmeta_offset) {
++		return fail("invalid VBMeta location");
++	}
++
++	uint64_t payload = 0;
++
++        if (!VendorBootPayloadSize(fd, st.st_size, payload))
++            return fail("invalid vendor_boot v4 payload layout");
++
++        if (footer.version_major != 1 ||
++            footer.version_minor != 0 ||
++            footer.original_image_size != payload ||
++            footer.original_image_size != footer.vbmeta_offset ||
++            footer.vbmeta_size > 65536 ||
++            footer.vbmeta_offset >
++                static_cast<uint64_t>(st.st_size) - sizeof(AvbFooter) ||
++            footer.vbmeta_size >
++                static_cast<uint64_t>(st.st_size) -
++                sizeof(AvbFooter) - footer.vbmeta_offset)
++            return fail("invalid AVB payload boundaries");
++
++        std::vector<uint8_t> vbmeta(footer.vbmeta_size);
++
++	if (pread(fd,
++	          vbmeta.data(),
++	          vbmeta.size(),
++	          footer.vbmeta_offset) !=
++	    static_cast<ssize_t>(vbmeta.size())) {
++		return fail("unable to read VBMeta");
++	}
++
++	if (!verify_only &&
++            (!metadata || vbmeta != *metadata))
++            return fail("original and candidate VBMeta differ");
++
++        const auto* header_raw =
++		reinterpret_cast<const AvbVBMetaImageHeader*>(
++			vbmeta.data());
++
++	if (memcmp(header_raw->magic, AVB_MAGIC, AVB_MAGIC_LEN) != 0) {
++		return fail("invalid VBMeta magic");
++	}
++
++	if (avb_vbmeta_image_verify(
++                vbmeta.data(), vbmeta.size(),
++                nullptr, nullptr) !=
++                AVB_VBMETA_VERIFY_RESULT_OK_NOT_SIGNED)
++            return fail("unsupported or invalid VBMeta");
++
++        AvbVBMetaImageHeader header {};
++	avb_vbmeta_image_header_to_host_byte_order(
++		header_raw, &header);
++
++	if (header.algorithm_type != AVB_ALGORITHM_TYPE_NONE) {
++		return fail(
++			"vendor_boot VBMeta is signed; refusing to modify it");
++	}
++
++	const uint64_t aux_start =
++		sizeof(AvbVBMetaImageHeader) +
++		header.authentication_data_block_size;
++
++	if (aux_start > vbmeta.size() ||
++	    header.descriptors_offset >
++	        vbmeta.size() - aux_start) {
++		return fail("invalid AVB auxiliary block");
++	}
++
++	const uint64_t desc_start =
++		aux_start + header.descriptors_offset;
++
++	if (header.descriptors_size >
++	    vbmeta.size() - desc_start) {
++		return fail("invalid AVB descriptor region");
++	}
++
++	uint64_t offset = desc_start;
++	const uint64_t desc_end =
++		desc_start + header.descriptors_size;
++
++	bool patched = false;
++
++	while (offset < desc_end) {
++		if (desc_end - offset < sizeof(AvbDescriptor)) {
++			return fail("truncated AVB descriptor");
++		}
++
++		const auto* raw_desc =
++			reinterpret_cast<const AvbDescriptor*>(
++				vbmeta.data() + offset);
++
++		AvbDescriptor desc {};
++		if (!avb_descriptor_validate_and_byteswap(
++				raw_desc, &desc)) {
++			return fail("invalid AVB descriptor");
++		}
++
++		const uint64_t total =
++			sizeof(AvbDescriptor) +
++			desc.num_bytes_following;
++
++		if (total < sizeof(AvbDescriptor) ||
++		    total > desc_end - offset) {
++			return fail("invalid AVB descriptor size");
++		}
++
++		if (desc.tag == AVB_DESCRIPTOR_TAG_HASH) {
++			if (total < sizeof(AvbHashDescriptor)) {
++				return fail("truncated AVB hash descriptor");
++			}
++
++			const auto* raw_hash =
++				reinterpret_cast<const AvbHashDescriptor*>(
++					vbmeta.data() + offset);
++
++			AvbHashDescriptor hash {};
++			if (!avb_hash_descriptor_validate_and_byteswap(
++					raw_hash, &hash)) {
++				return fail("invalid AVB hash descriptor");
++			}
++
++			const uint64_t variable_size =
++				static_cast<uint64_t>(
++					hash.partition_name_len) +
++				hash.salt_len +
++				hash.digest_len;
++
++			if (sizeof(AvbHashDescriptor) +
++			        variable_size >
++			    total) {
++				return fail(
++					"invalid AVB hash descriptor payload");
++			}
++
++			uint8_t* variable =
++				vbmeta.data() +
++				offset +
++				sizeof(AvbHashDescriptor);
++
++			std::string partition_name(
++				reinterpret_cast<char*>(variable),
++				hash.partition_name_len);
++
++			if (partition_name == "vendor_boot") {
++				if (patched) {
++					return fail(
++						"multiple vendor_boot hash descriptors");
++				}
++
++				if (strncmp(
++					    reinterpret_cast<const char*>(
++						    hash.hash_algorithm),
++					    "sha256",
++					    sizeof(hash.hash_algorithm)) != 0) {
++					return fail(
++						"unsupported vendor_boot hash algorithm");
++				}
++
++				if (hash.digest_len !=
++				    SHA256_DIGEST_LENGTH) {
++					return fail(
++						"unexpected vendor_boot digest length");
++				}
++
++				if (hash.image_size >
++				    static_cast<uint64_t>(st.st_size)) {
++					return fail(
++						"vendor_boot hash size exceeds image");
++				}
++
++				const uint8_t* salt =
++					variable +
++					hash.partition_name_len;
++
++				uint8_t* digest =
++					variable +
++					hash.partition_name_len +
++					hash.salt_len;
++
++				SHA256_CTX sha {};
++				if (SHA256_Init(&sha) != 1)
++					return fail(
++						"SHA256_Init failed");
++
++				if (hash.salt_len != 0 &&
++				    SHA256_Update(
++					    &sha,
++					    salt,
++					    hash.salt_len) != 1) {
++					return fail(
++						"unable to hash AVB salt");
++				}
++
++				constexpr size_t kBufferSize =
++					1024 * 1024;
++				std::vector<uint8_t> buffer(
++					kBufferSize);
++
++				// Use the NEW payload length, not the stale descriptor length.
++                                if (verify_only &&
++            hash.image_size != footer.original_image_size)
++            return fail("original descriptor size mismatch");
++
++        hash.image_size = footer.original_image_size;
++
++                                uint8_t* size_field =
++                                    vbmeta.data() + offset +
++                                    offsetof(AvbHashDescriptor, image_size);
++
++                                for (size_t i = 0; i < 8; ++i)
++                                    size_field[i] = static_cast<uint8_t>(
++                                        hash.image_size >> (56 - i * 8));
++
++                                uint64_t remaining =
++					hash.image_size;
++				off_t image_offset = 0;
++
++				while (remaining != 0) {
++					const size_t want =
++						static_cast<size_t>(
++							std::min<uint64_t>(
++								remaining,
++								buffer.size()));
++
++					const ssize_t got =
++						pread(
++							fd,
++							buffer.data(),
++							want,
++							image_offset);
++
++					if (got <= 0)
++						return fail(
++							"unable to read vendor_boot payload");
++
++					if (SHA256_Update(
++						    &sha,
++						    buffer.data(),
++						    got) != 1)
++						return fail(
++							"unable to hash vendor_boot payload");
++
++					image_offset += got;
++					remaining -= got;
++				}
++
++				uint8_t calculated[
++					SHA256_DIGEST_LENGTH];
++
++				if (SHA256_Final(
++					    calculated,
++					    &sha) != 1)
++					return fail(
++						"SHA256_Final failed");
++
++				if (verify_only &&
++            memcmp(digest, calculated, sizeof(calculated)) != 0)
++            return fail("original SHA256 verification failed");
++
++        memcpy(
++					digest,
++					calculated,
++					sizeof(calculated));
++
++				patched = true;
++
++				if (!verify_only) LOGINFO("Vendor_boot AVB: refreshed vendor_boot SHA-256 descriptor "
++					"(image_size=%" PRIu64 ", salt_len=%u)\n",
++					hash.image_size,
++					hash.salt_len);
++			}
++		}
++
++		offset += total;
++	}
++
++	if (!patched)
++		return fail(
++			"vendor_boot SHA-256 descriptor not found");
++
++	if (verify_only) {
++            if (metadata)
++                *metadata = vbmeta;
++
++            close(fd);
++            return true;
++        }
++
++        if (pwrite(fd,
++	           vbmeta.data(),
++	           vbmeta.size(),
++	           footer.vbmeta_offset) !=
++	    static_cast<ssize_t>(vbmeta.size())) {
++		return fail("unable to write refreshed VBMeta");
++	}
++
++	if (fsync(fd) != 0)
++		return fail("fsync failed");
++
++	close(fd);
++	return true;
++}
++
++static bool VendorBootFooterPresent(
++        const std::string& path, bool& present) {
++    int fd = open(path.c_str(),
++                  O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
++
++    if (fd < 0)
++        return false;
++
++    struct stat st {};
++    AvbFooter footer {};
++
++    bool ok = fstat(fd, &st) == 0 &&
++              S_ISREG(st.st_mode) &&
++              st.st_size == 67108864 &&
++              pread(fd, &footer, sizeof(footer),
++                    st.st_size - sizeof(footer)) ==
++                    static_cast<ssize_t>(sizeof(footer));
++
++    uint64_t payload = 0;
++
++    if (ok)
++        ok = VendorBootPayloadSize(fd, st.st_size, payload);
++
++    present = memcmp(footer.magic, AVB_FOOTER_MAGIC, 4) == 0;
++
++    if (ok && !present)
++        ok = VendorBootZeroTail(fd, payload, st.st_size);
++
++    close(fd);
++
++    return ok;
++}
++
++static bool ValidateVendorBootAvb(
++        const std::string& original,
++        const std::string& candidate) {
++    bool original_has_footer = false;
++    bool candidate_has_footer = false;
++
++    struct stat a {}, b {};
++
++    if (lstat(original.c_str(), &a) != 0 ||
++        lstat(candidate.c_str(), &b) != 0 ||
++        !S_ISREG(a.st_mode) ||
++        !S_ISREG(b.st_mode) ||
++        (a.st_dev == b.st_dev && a.st_ino == b.st_ino))
++        return false;
++
++    if (!VendorBootFooterPresent(original, original_has_footer) ||
++        !VendorBootFooterPresent(candidate, candidate_has_footer) ||
++        original_has_footer != candidate_has_footer)
++        return false;
++
++    if (!original_has_footer) {
++        LOGINFO("Vendor_boot AVB: preserving footerless format\n");
++        return true;
++    }
++
++    std::vector<uint8_t> original_metadata;
++
++    if (!RefreshVendorBootAvbHash(
++            original, true, &original_metadata))
++        return false;
++
++    if (!RefreshVendorBootAvbHash(
++            candidate, false, &original_metadata))
++        return false;
++
++    if (!RefreshVendorBootAvbHash(
++            candidate, true, nullptr))
++        return false;
++
++    LOGINFO("Vendor_boot AVB: descriptor verification passed\n");
++    return true;
++}

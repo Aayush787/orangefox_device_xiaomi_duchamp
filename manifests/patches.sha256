@@ -6,4 +6,5 @@
 b70b473649f3b81476ff89da21fda38be0b614aabfa7124c6d9f533cd6ed815e  patches/bootable-recovery/0006-Fix-AB-installer-error-handling.patch
 2e5a74c9464868c6cdb5afa2cc8f7ec9d99f8d5d33275a9faa9d76ccc1211478  patches/bootable-recovery/0007-Fix-incremental-relink-dependencies.patch
 20015816bcbe63b15e05a2280ec6526a24b25bddd3e425524cc11bbea1aaf115  patches/bootable-recovery/0008-Skip-transparent-gesture-fills.patch
+f5eda339683fe2b5c4f775fd17c77a970509bb8d80e2b9c458dce2f484c9154d  patches/bootable-recovery/0009-Validate-vendor-boot-ramdisk-repacking.patch
 c7207b72bad0af489d01674d26e683d45fffc2eb25c8e34c7a0df3200646580a  patches/system-sepolicy/0001-Enforce-logd-and-ueventd-in-recovery.patch
