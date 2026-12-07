@@ -1,0 +1,13 @@
+diff --git a/gui/gesture.cpp b/gui/gesture.cpp
+index b2a2f39..3040d8c 100755
+--- a/gui/gesture.cpp
++++ b/gui/gesture.cpp
+@@ -85,7 +85,7 @@ int GUIGesture::Render(void)
+ 		return 0;
+ 	}
+ 
+-	if (hasFill) {
++	if (hasFill && mFillColor.alpha != 0) {
+ 		gr_color(mFillColor.red, mFillColor.green, mFillColor.blue, mFillColor.alpha);
+ 		gr_fill(mRenderX, mRenderY, mRenderW, mRenderH);
+ 	}

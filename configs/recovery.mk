@@ -48,3 +48,6 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
 
 # Use the recovery's native userspace
 TW_EXCLUDE_APEX := true
+
+# Recovery GUI frame rate
+TW_FRAMERATE := 60

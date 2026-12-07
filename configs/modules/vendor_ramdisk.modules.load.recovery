@@ -187,6 +187,7 @@ mtk_rpmsg_mbox.ko
 mtk-mbox.ko
 mtk_tinysys_ipi.ko
 mcupm.ko
+mediatek-cpufreq-hw.ko
 clk-disable-unused.ko
 mtk-pm-domain-disable-unused.ko
 sec.ko
