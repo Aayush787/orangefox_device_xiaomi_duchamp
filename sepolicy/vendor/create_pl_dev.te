@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Read bootloader headers for native device-mapper initialization.
+allow update_engine duchamp_preloader_block_device:blk_file r_file_perms;

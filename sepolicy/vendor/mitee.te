@@ -40,3 +40,8 @@ recovery_only(`
     allow tee mitee_sfs_file:dir r_dir_perms;
     allow tee mitee_sfs_file:file r_file_perms;
 ')
+
+# Native MediaTek UFS boot-region selection in recovery
+recovery_only(`
+    allow hal_bootctl_default self:capability sys_rawio;
+')

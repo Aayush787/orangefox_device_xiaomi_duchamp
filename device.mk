@@ -32,6 +32,9 @@ PRODUCT_PACKAGES += \
 # Native Virtual A/B snapshot daemon
 PRODUCT_PACKAGES += snapuserd.recovery
 
+# MediaTek preloader mapping for recovery OTA
+PRODUCT_PACKAGES += create_pl_dev.recovery
+
 # Native recovery VINTF library
 PRODUCT_PACKAGES += libvintf.recovery
 

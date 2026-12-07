@@ -3,3 +3,6 @@
 type duchamp_tee_priv_device, dev_type;
 type duchamp_rpmb_device, dev_type;
 type duchamp_ufs_bsg_device, dev_type;
+
+# MediaTek preloader backing devices
+type duchamp_preloader_block_device, dev_type;

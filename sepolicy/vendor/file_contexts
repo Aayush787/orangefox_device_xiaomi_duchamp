@@ -12,3 +12,8 @@
 /vendor/bin/tee-supplicant u:object_r:tee_exec:s0
 /vendor/bin/hw/android\.hardware\.security\.keymint@3\.0-service\.mitee u:object_r:hal_keymint_default_exec:s0
 /vendor/bin/hw/android\.hardware\.gatekeeper-service\.mitee u:object_r:hal_gatekeeper_default_exec:s0
+
+# Native preloader mapping utility
+/system/bin/create_pl_dev u:object_r:update_engine_exec:s0
+/dev/block/sda u:object_r:duchamp_preloader_block_device:s0
+/dev/block/sdb u:object_r:duchamp_preloader_block_device:s0

@@ -1,0 +1,13 @@
+diff --git a/twrpinstall/installcommand.cpp b/twrpinstall/installcommand.cpp
+index 0fff18b..073db38 100755
+--- a/twrpinstall/installcommand.cpp
++++ b/twrpinstall/installcommand.cpp
+@@ -238,7 +238,7 @@ abupdate_binary_command(const char* path, int retry_count __unused,
+                                   binary_entry.uncompressed_length);
+     if (extract_ret != 0) {
+         printf("Can't extract %s\n", AB_OTA_PAYLOAD_PROPERTIES);
+-        return false;
++        return INSTALL_CORRUPT;
+     }
+ 
+     std::string ab_ota_payload(AB_OTA_PAYLOAD);

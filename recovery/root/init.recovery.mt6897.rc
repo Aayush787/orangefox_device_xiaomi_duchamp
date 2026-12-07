@@ -33,3 +33,30 @@ on property:sys.usb.config=mtp,adb && property:sys.usb.ffs.ready=1 && property:s
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state mtp,adb
+
+# Native MediaTek preloader mapping for recovery OTA
+on early-boot
+    restorecon /system/bin/create_pl_dev
+    exec_start create_pl_dev
+    wait /dev/block/mapper/preloader_raw_a 5
+    wait /dev/block/mapper/preloader_raw_b 5
+
+    symlink /dev/block/mapper/preloader_raw_a /dev/block/mapper/pl_a
+    symlink /dev/block/mapper/preloader_raw_b /dev/block/mapper/pl_b
+
+    symlink /dev/block/mapper/preloader_raw_a /dev/block/by-name/preloader_raw_a
+    symlink /dev/block/mapper/preloader_raw_b /dev/block/by-name/preloader_raw_b
+
+    symlink /dev/block/mapper/preloader_raw_a /dev/block/platform/bootdevice/by-name/preloader_raw_a
+    symlink /dev/block/mapper/preloader_raw_b /dev/block/platform/bootdevice/by-name/preloader_raw_b
+
+    symlink /dev/block/mapper/preloader_raw_a /dev/block/platform/soc/112b0000.ufshci/by-name/preloader_raw_a
+    symlink /dev/block/mapper/preloader_raw_b /dev/block/platform/soc/112b0000.ufshci/by-name/preloader_raw_b
+
+service create_pl_dev /system/bin/create_pl_dev
+    user root
+    group root
+    seclabel u:r:update_engine:s0
+    oneshot
+    disabled
+    timeout_period 10
