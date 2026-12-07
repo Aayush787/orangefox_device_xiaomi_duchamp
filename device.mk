@@ -38,6 +38,13 @@ PRODUCT_PACKAGES += create_pl_dev.recovery
 # Native recovery VINTF library
 PRODUCT_PACKAGES += libvintf.recovery
 
+# Recovery-only flashlight kernel modules
+PRODUCT_COPY_FILES += \
+    device/xiaomi/duchamp/prebuilt/modules/mtk_peak_power_budget.ko:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/duchamp-flashlight/modules/mtk_peak_power_budget.ko \
+    device/xiaomi/duchamp/prebuilt/modules/mtk_bp_thl.ko:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/duchamp-flashlight/modules/mtk_bp_thl.ko \
+    device/xiaomi/duchamp/prebuilt/modules/flashlight.ko:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/duchamp-flashlight/modules/flashlight.ko \
+    device/xiaomi/duchamp/prebuilt/modules/lm3644.ko:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/duchamp-flashlight/modules/lm3644.ko
+
 # Native recovery task profiles
 PRODUCT_COPY_FILES += \
     system/core/libprocessgroup/profiles/task_profiles.json:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/task_profiles.json

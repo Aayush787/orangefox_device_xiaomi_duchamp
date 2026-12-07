@@ -396,6 +396,14 @@
     },
     {
       "kind": "kernel",
+      "path": "prebuilt/modules/flashlight.ko",
+      "source": "modules/flashlight.ko",
+      "size": 113344,
+      "sha256": "2427a359cc5093097df17577b46a616aca7291866807b0131c90c8a6a2d79c5d",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
       "path": "prebuilt/modules/focaltech_touch.ko",
       "source": "modules/focaltech_touch.ko",
       "size": 349048,
@@ -504,6 +512,14 @@
       "source": "modules/ledtrig-backlight-drm.ko",
       "size": 14664,
       "sha256": "c3cdf41d345381f009b60472059182c41e17d9800dd4264715518764a101670e",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
+      "path": "prebuilt/modules/lm3644.ko",
+      "source": "modules/lm3644.ko",
+      "size": 45392,
+      "sha256": "bc40b587855097840812f1398659ab964bbb70675b3ef10b2590323ff7dc713c",
       "mode": "0644"
     },
     {
@@ -1012,6 +1028,14 @@
     },
     {
       "kind": "kernel",
+      "path": "prebuilt/modules/mtk_bp_thl.ko",
+      "source": "modules/mtk_bp_thl.ko",
+      "size": 36080,
+      "sha256": "908a5b9795790970c33697f6851c87694ac0a5a9d1f51c847b0dd6a6beed1406",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
       "path": "prebuilt/modules/mtk_charger_algorithm_class.ko",
       "source": "modules/mtk_charger_algorithm_class.ko",
       "size": 27328,
@@ -1120,6 +1144,14 @@
       "source": "modules/mtk_pd_charging.ko",
       "size": 69656,
       "sha256": "44bcfe75a62d219e1c418b4ed740e2041ab2b6d94f6e05450b417b864ae751f8",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
+      "path": "prebuilt/modules/mtk_peak_power_budget.ko",
+      "source": "modules/mtk_peak_power_budget.ko",
+      "size": 85704,
+      "sha256": "96d4c2ef7097e0d8ae4942029a9d0cc48eef2f14854b078deeaa5c782ffaa0c1",
       "mode": "0644"
     },
     {

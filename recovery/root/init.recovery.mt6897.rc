@@ -34,6 +34,14 @@ on property:sys.usb.config=mtp,adb && property:sys.usb.ffs.ready=1 && property:s
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state mtp,adb
 
+# Recovery-only MediaTek flashlight initialization.
+# Platform power-management dependencies are loaded before early-boot.
+on early-boot
+    insmod /system/etc/duchamp-flashlight/modules/mtk_peak_power_budget.ko
+    insmod /system/etc/duchamp-flashlight/modules/mtk_bp_thl.ko
+    insmod /system/etc/duchamp-flashlight/modules/flashlight.ko
+    insmod /system/etc/duchamp-flashlight/modules/lm3644.ko
+
 # Native MediaTek preloader mapping for recovery OTA
 on early-boot
     restorecon /system/bin/create_pl_dev

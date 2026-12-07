@@ -7,6 +7,7 @@ TWRP_INCLUDE_LOGCAT := true
 # Recovery graphics
 TARGET_RECOVERY_PIXEL_FORMAT := BGRA_8888
 TW_THEME := portrait_hdpi
+include $(DEVICE_PATH)/configs/orangefox.mk
 
 # Display brightness
 TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
