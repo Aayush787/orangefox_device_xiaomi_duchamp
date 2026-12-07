@@ -26,3 +26,21 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 
 # Battery status via the native recovery sysfs reader
 TW_CUSTOM_BATTERY_PATH := /sys/class/power_supply/battery
+
+# File-based encryption
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TW_USE_FSCRYPT_POLICY := 2
+
+# MiTEE dependencies
+TARGET_RECOVERY_DEVICE_MODULES += \
+    lib_android_keymaster_keymint_utils_V3 \
+    libtrusty
+
+TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
+    $(TARGET_OUT_SHARED_LIBRARIES)/lib_android_keymaster_keymint_utils_V3.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libtrusty.so
+
+# Use the recovery's native userspace
+TW_EXCLUDE_APEX := true

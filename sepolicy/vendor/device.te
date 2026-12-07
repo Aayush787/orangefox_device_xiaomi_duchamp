@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
+type duchamp_tee_priv_device, dev_type;
+type duchamp_rpmb_device, dev_type;
+type duchamp_ufs_bsg_device, dev_type;

@@ -32,6 +32,9 @@ PRODUCT_PACKAGES += \
 # Native Virtual A/B snapshot daemon
 PRODUCT_PACKAGES += snapuserd.recovery
 
+# Native recovery VINTF library
+PRODUCT_PACKAGES += libvintf.recovery
+
 # First-stage mount configuration for normal Android boot
 PRODUCT_COPY_FILES += \
     device/xiaomi/duchamp/configs/fstab/fstab.mt6897:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/system/etc/fstab.mt6897

@@ -1692,6 +1692,76 @@
     },
     {
       "kind": "vendor",
+      "path": "recovery/root/vendor/bin/hw/android.hardware.gatekeeper-service.mitee",
+      "source": "vendor/bin/hw/android.hardware.gatekeeper-service.mitee",
+      "size": 29528,
+      "sha256": "ad0ced9e4e21fdd9245c818c1d263f74b3d450bca07e8114e54ce67071e35909",
+      "mode": "0755",
+      "runtime": "vendor/bin/hw/android.hardware.gatekeeper-service.mitee",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee",
+      "source": "vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee",
+      "size": 208529,
+      "sha256": "f44c396ae8200a4c93a0bc6a747b890b45cfba0da1b51d92ad0fba3e816a2b5e",
+      "mode": "0755",
+      "runtime": "vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/bin/tee-supplicant",
+      "source": "vendor/bin/tee-supplicant",
+      "size": 45504,
+      "sha256": "b797a47ec586bd1dcf73d0ba88eb4f03da7a23026450be327b15c8ac085bce08",
+      "mode": "0755",
+      "runtime": "vendor/bin/tee-supplicant",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/system/etc/vintf/manifest/android.hardware.gatekeeper-service.mitee.xml",
+      "source": "vendor/etc/vintf/manifest/android.hardware.gatekeeper-service.mitee.xml",
+      "size": 282,
+      "sha256": "58928060b59466c6c63fa232a75a78d8e99d1c104644357232c64d0cad999001",
+      "mode": "0644",
+      "runtime": "system/etc/vintf/manifest/android.hardware.gatekeeper-service.mitee.xml",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/system/etc/vintf/manifest/android.hardware.security.keymint-service.mitee.xml",
+      "source": "vendor/etc/vintf/manifest/android.hardware.security.keymint-service.mitee.xml",
+      "size": 352,
+      "sha256": "1f26e7a04a125cc285bbd3329fb1ea8c791950c4d55dcec93bd6827b2edcc886",
+      "mode": "0644",
+      "runtime": "system/etc/vintf/manifest/android.hardware.security.keymint-service.mitee.xml",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/system/etc/vintf/manifest/android.hardware.security.secureclock-service.mitee.xml",
+      "source": "vendor/etc/vintf/manifest/android.hardware.security.secureclock-service.mitee.xml",
+      "size": 173,
+      "sha256": "277e1e396afe9c77433d57725bbbd14fa61de401793b6d4a4d700378d3d6f2d4",
+      "mode": "0644",
+      "runtime": "system/etc/vintf/manifest/android.hardware.security.secureclock-service.mitee.xml",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/system/etc/vintf/manifest/android.hardware.security.sharedsecret-service.mitee.xml",
+      "source": "vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.mitee.xml",
+      "size": 175,
+      "sha256": "cb999395fb9dfda0bcfd53798de5b89e0f93964ed79336cf2fcd6d6681a69b5d",
+      "mode": "0644",
+      "runtime": "system/etc/vintf/manifest/android.hardware.security.sharedsecret-service.mitee.xml",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
       "path": "recovery/root/lib/firmware/focaltech_ts_fw.bin",
       "source": "vendor/firmware/focaltech_ts_fw.bin",
       "size": 155028,
@@ -1719,6 +1789,46 @@
       "mode": "0644",
       "runtime": "lib/firmware/goodix_firmware_duchamp.bin",
       "component": "touchscreen"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/lib64/libkeymint_V3.so",
+      "source": "vendor/lib64/libkeymint_V3.so",
+      "size": 220945,
+      "sha256": "90e431f4defac302da44c681cd6636cddef90ff26344d7382bfef7a9a0ecf216",
+      "mode": "0644",
+      "runtime": "vendor/lib64/libkeymint_V3.so",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/lib64/libteecli.so",
+      "source": "vendor/lib64/libteecli.so",
+      "size": 19336,
+      "sha256": "e751f916eb07aa0a0bd6450b71d6eed6e68e39f723f6f2a6f9e631f342785df6",
+      "mode": "0644",
+      "runtime": "vendor/lib64/libteecli.so",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/mitee/ta/4d573443-6a56-4272-ac6f2425af9ef9bb.ta",
+      "source": "vendor/mitee/ta/4d573443-6a56-4272-ac6f2425af9ef9bb.ta",
+      "size": 248264,
+      "sha256": "8ad79206bdb367eecb089a1a26cb1c732f5a9be0afac1bf59573f66c47ed01bd",
+      "mode": "0644",
+      "runtime": "vendor/mitee/ta/4d573443-6a56-4272-ac6f2425af9ef9bb.ta",
+      "component": "mitee"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/vendor/mitee/ta/dba51a17-0563-11e7-93b16fa7b0071a51.ta",
+      "source": "vendor/mitee/ta/dba51a17-0563-11e7-93b16fa7b0071a51.ta",
+      "size": 1401936,
+      "sha256": "11e3e41ca8f7e63cedc4c60e925a3fd147e59d27286fc2bb5555c1c34c652de5",
+      "mode": "0644",
+      "runtime": "vendor/mitee/ta/dba51a17-0563-11e7-93b16fa7b0071a51.ta",
+      "component": "mitee"
     }
   ]
 }

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+
+recovery_only(`
+    hal_client_domain(recovery, hal_keymint)
+    hal_client_domain(recovery, hal_gatekeeper)
+
+    allow tee duchamp_tee_priv_device:chr_file rw_file_perms;
+    allow tee self:capability sys_rawio;
+
+    allow tee duchamp_rpmb_device:chr_file rw_file_perms;
+    allowxperm tee duchamp_rpmb_device:chr_file ioctl {
+        0x2282
+        0x2285
+        0x5388
+        0x5391
+    };
+
+    allow tee duchamp_ufs_bsg_device:chr_file rw_file_perms;
+    allowxperm tee duchamp_ufs_bsg_device:chr_file ioctl {
+        0x2285
+    };
+
+    allow hal_keymint_default tee_device:chr_file rw_file_perms;
+    allow hal_gatekeeper_default tee_device:chr_file rw_file_perms;
+
+    allow hal_bootctl_default duchamp_ufs_bsg_device:chr_file rw_file_perms;
+    allowxperm hal_bootctl_default duchamp_ufs_bsg_device:chr_file ioctl {
+        0x2285
+    };
+')
+
+# MiTEE access to existing persistent storage
+recovery_only(`
+    allow tee persist_data_file:dir r_dir_perms;
+    allow tee persist_data_file:file r_file_perms;
+')
+
+# MiTEE secure filesystem access
+recovery_only(`
+    allow tee mitee_sfs_file:dir r_dir_perms;
+    allow tee mitee_sfs_file:file r_file_perms;
+')

@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+
+service tee-supplicant /vendor/bin/tee-supplicant
+    class core
+    user system
+    group system secure_element nfc
+    capabilities SYS_RAWIO
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64
+    seclabel u:r:tee:s0
+    disabled
+
+service vendor.keymint-mitee /vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee
+    class early_hal
+    user system
+    group system drmrpc
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64
+    seclabel u:r:hal_keymint_default:s0
+    disabled
+
+service vendor.gatekeeper_mitee /vendor/bin/hw/android.hardware.gatekeeper-service.mitee
+    class hal
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /system/lib64:/vendor/lib64
+    seclabel u:r:hal_gatekeeper_default:s0
+    disabled
+
+on fs
+    restorecon /system/bin/linker64
+    restorecon /system/etc/ld.config.txt
+    restorecon_recursive /system/lib64
+    restorecon_recursive /vendor/lib64
+    restorecon_recursive /vendor/mitee
+
+    restorecon /vendor/bin/tee-supplicant
+    restorecon /vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee
+    restorecon /vendor/bin/hw/android.hardware.gatekeeper-service.mitee
+
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0755 root root
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist ro noatime nosuid nodev wait noload
+
+    chmod 0660 /dev/tee0
+    chmod 0660 /dev/teepriv0
+    chmod 0660 /dev/rpmb0
+    chmod 0660 /dev/0:0:0:49476
+    chmod 0660 /dev/ufs-bsg0
+
+    chown system system /dev/tee0
+    chown system system /dev/teepriv0
+    chown system system /dev/rpmb0
+    chown system system /dev/0:0:0:49476
+    chown root system /dev/ufs-bsg0
+
+    setprop vendor.teefs_state ready
+    setprop ro.hardware.gatekeeper mitee
+
+on property:ro.crypto.state=encrypted && property:servicemanager.ready=true
+    start tee-supplicant
+
+# Allow KeyMint to initialize before starting Gatekeeper.
+service mitee-gatekeeper-delayed /system/bin/sh -c "sleep 1; start vendor.gatekeeper_mitee"
+    class core
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on property:servicemanager.ready=true && property:init.svc.tee-supplicant=running
+    start vendor.keymint-mitee
+    start mitee-gatekeeper-delayed

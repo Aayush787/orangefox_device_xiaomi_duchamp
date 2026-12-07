@@ -1,3 +1,4 @@
 2065abec3ed07aa3a7f0c77e1e8940578b9df7ceec93777c1d7913555d33ca67  patches/bootable-recovery/0001-Allow-excluding-legacy-boot-control.patch
 09927e98aa737e96ccb42d66a13c7847c05b7507618466188e8b24939bf4de11  patches/bootable-recovery/0002-Fix-ConfigFS-MTP-transitions.patch
 07ea2edfbf29983e733995996717e4325bcf79d5bbb2e48281f28b32a205f4ef  patches/bootable-recovery/0003-Use-native-recovery-servicemanager.patch
+9b76c2227ed87bfb00fa927f8e779c93ae4aa5c4393c35572c5cce8d59b3904e  patches/bootable-recovery/0004-Clean-up-legacy-crypto-packaging.patch

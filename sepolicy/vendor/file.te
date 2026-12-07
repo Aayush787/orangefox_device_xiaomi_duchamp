@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
+type persist_data_file, file_type;
+
+type mitee_sfs_file, file_type;
