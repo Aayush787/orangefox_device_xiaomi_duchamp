@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
+# Recovery debugging
+TARGET_USES_LOGD := true
+TWRP_INCLUDE_LOGCAT := true
+
 # Recovery graphics
 TARGET_RECOVERY_PIXEL_FORMAT := BGRA_8888
 TW_THEME := portrait_hdpi

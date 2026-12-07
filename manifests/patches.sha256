@@ -2,3 +2,5 @@
 09927e98aa737e96ccb42d66a13c7847c05b7507618466188e8b24939bf4de11  patches/bootable-recovery/0002-Fix-ConfigFS-MTP-transitions.patch
 07ea2edfbf29983e733995996717e4325bcf79d5bbb2e48281f28b32a205f4ef  patches/bootable-recovery/0003-Use-native-recovery-servicemanager.patch
 9b76c2227ed87bfb00fa927f8e779c93ae4aa5c4393c35572c5cce8d59b3904e  patches/bootable-recovery/0004-Clean-up-legacy-crypto-packaging.patch
+72738fec520c257cb6e46e0caea15c4917b70497371a4565307b1ceb64a6083c  patches/bootable-recovery/0005-Harden-logd-and-bootstrap-initialization.patch
+c7207b72bad0af489d01674d26e683d45fffc2eb25c8e34c7a0df3200646580a  patches/system-sepolicy/0001-Enforce-logd-and-ueventd-in-recovery.patch

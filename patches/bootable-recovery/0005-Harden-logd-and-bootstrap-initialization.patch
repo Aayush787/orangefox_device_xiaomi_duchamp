@@ -1,0 +1,38 @@
+diff --git a/etc/init.rc b/etc/init.rc
+index 63197c9..1f48386 100644
+--- a/etc/init.rc
++++ b/etc/init.rc
+@@ -15,12 +15,6 @@ on early-init
+     # Copy prebuilt ld.config.txt into linkerconfig directory
+     copy /system/etc/ld.config.txt /linkerconfig/ld.config.txt
+     chmod 444 /linkerconfig/ld.config.txt
+-    mkdir /system/bin/bootstrap
+-    symlink /system/bin/linker64 /system/bin/bootstrap/linker64
+-    symlink /system/bin/linker /system/bin/bootstrap/linker
+-    symlink /system/bin/linker /system/bin/bootstrap/linker_asan
+-    symlink /system/bin/linker64 /system/bin/bootstrap/linker_asan64
+-    symlink /system/bin/linker64 /system/bin/bootstrap/linker_hwasan64
+ 
+     start ueventd
+ 
+diff --git a/etc/init.recovery.logd.rc b/etc/init.recovery.logd.rc
+index ed41391..8145703 100644
+--- a/etc/init.recovery.logd.rc
++++ b/etc/init.recovery.logd.rc
+@@ -1,8 +1,16 @@
+ on init
++    restorecon /system/bin
++    restorecon /system/bin/linker64
++    restorecon /system/bin/logd
++    restorecon /system/etc/cgroups.json
++    restorecon /system/etc/task_profiles.json
++    restorecon /system/etc/event-log-tags
++    restorecon /system/usr/share/zoneinfo/tzdata
+     start logd
+ 
+ service logd /system/bin/logd
+     class core
++    socket logd stream 0666 root root
+     socket logdr seqpacket 0666 root root
+     socket logdw dgram+passcred 0222 root root
+     file /proc/kmsg r

@@ -35,6 +35,13 @@ PRODUCT_PACKAGES += snapuserd.recovery
 # Native recovery VINTF library
 PRODUCT_PACKAGES += libvintf.recovery
 
+# Native recovery task profiles
+PRODUCT_COPY_FILES += \
+    system/core/libprocessgroup/profiles/task_profiles.json:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/task_profiles.json
+
 # First-stage mount configuration for normal Android boot
 PRODUCT_COPY_FILES += \
     device/xiaomi/duchamp/configs/fstab/fstab.mt6897:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/system/etc/fstab.mt6897
+
+# Native event log tag definitions
+PRODUCT_PACKAGES += duchamp_recovery_event_log_tags

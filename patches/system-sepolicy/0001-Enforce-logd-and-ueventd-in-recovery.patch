@@ -1,0 +1,16 @@
+diff --git a/private/twrp.te b/private/twrp.te
+index be4a1e9..7f7fd30 100755
+--- a/private/twrp.te
++++ b/private/twrp.te
+@@ -1,11 +1,9 @@
+ recovery_only(`
+   permissive recovery;
+   permissive init;
+-  permissive logd;
+   permissive adbd;
+   permissive fastbootd;
+   permissive postinstall;
+-  permissive ueventd;
+   allow kernel unlabeled:file rw_file_perms;
+   allow kernel tmpfs:file { read };
+   allow kernel recovery:fd { use };
