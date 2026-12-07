@@ -11,3 +11,23 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)
 
 # Common recovery configuration
 $(call inherit-product, vendor/twrp/config/common.mk)
+
+# Dynamic partitions
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Virtual A/B
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
+
+# Recovery ramdisk overlay
+TARGET_RECOVERY_DEVICE_DIRS += device/xiaomi/duchamp
+
+# Recovery userspace ELF alignment
+PRODUCT_MAX_PAGE_SIZE_SUPPORTED := 4096
+PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := true
+
+# Native Virtual A/B snapshot daemon
+PRODUCT_PACKAGES += snapuserd.recovery
+
+# First-stage mount configuration for normal Android boot
+PRODUCT_COPY_FILES += \
+    device/xiaomi/duchamp/configs/fstab/fstab.mt6897:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/system/etc/fstab.mt6897

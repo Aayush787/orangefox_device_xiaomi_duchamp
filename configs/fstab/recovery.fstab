@@ -1,0 +1,32 @@
+# Recovery fstab for Xiaomi Duchamp
+# Based on the Duchamp partition layout.
+# Source revision: 6eaec59af2c6f93b57b8c649a05d0107f3a29314
+# Source file: init/fstab.mt6897
+
+# <source> <mount_point> <type> <mount_flags> <fs_mgr_flags>
+
+system                                   /system          erofs    ro                   wait,slotselect,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey
+system                                   /system          ext4     noatime,ro           wait,slotselect,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey
+system_dlkm                              /system_dlkm     erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+system_ext                               /system_ext      erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+system_ext                               /system_ext      ext4     noatime,ro           wait,slotselect,avb,logical,first_stage_mount
+product                                  /product         erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+product                                  /product         ext4     noatime,ro           wait,slotselect,avb,logical,first_stage_mount
+vendor                                   /vendor          erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+vendor_dlkm                              /vendor_dlkm     erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+odm                                      /odm             erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+odm_dlkm                                 /odm_dlkm        erofs    ro                   wait,slotselect,avb,logical,first_stage_mount
+/dev/block/by-name/metadata              /metadata        f2fs     noatime,nosuid,nodev,discard wait,first_stage_mount
+/dev/block/by-name/userdata              /data            f2fs     noatime,nosuid,nodev,discard,fsync_mode=nobarrier,reserve_root=32768,resgid=1065,checkpoint_merge,compress_cache,compress_extension=apk,compress_extension=so,compress_extension=vdex,compress_extension=odex,inlinecrypt,atgc wait,quota,latemount,reservedsize=128m,fscompress,checkpoint=fs,fileencryption=:aes-256-hctr2:inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity,sysfs_path=/sys/devices/platform/soc/112b0000.ufshci
+
+# A/B boot-chain partitions
+/dev/block/by-name/boot                  /boot            emmc     defaults             slotselect
+/dev/block/by-name/vendor_boot           /vendor_boot     emmc     defaults             slotselect
+/dev/block/by-name/init_boot             /init_boot       emmc     defaults             slotselect
+/dev/block/by-name/dtbo                  /dtbo            emmc     defaults             slotselect
+/dev/block/by-name/vbmeta                /vbmeta          emmc     defaults             slotselect
+/dev/block/by-name/vbmeta_system         /vbmeta_system   emmc     defaults             slotselect
+/dev/block/by-name/vbmeta_vendor         /vbmeta_vendor   emmc     defaults             slotselect
+
+# Bootloader message partition
+/dev/block/by-name/misc /misc emmc defaults defaults
