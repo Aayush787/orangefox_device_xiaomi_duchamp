@@ -1,0 +1,84 @@
+diff --git a/installer/META-INF/com/google/android/update-binary b/installer/META-INF/com/google/android/update-binary
+index 7df3057..57a1a87 100644
+--- a/installer/META-INF/com/google/android/update-binary
++++ b/installer/META-INF/com/google/android/update-binary
+@@ -774,6 +774,33 @@ local F_RAM
+ 
+ # install the recovery
+ Install_Recovery() {
++    if [ "$TARGET_DEVICE" = "duchamp" ]; then
++
++        [ "$FOX_VENDOR_BOOT_RECOVERY" = "1" ] &&
++        [ "$FOX_VENDOR_BOOT_RECOVERY_V3_HDR" = "0" ] &&
++        [ "$FOX_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL" = "1" ] ||
++            abort "- Invalid Duchamp vendor_boot installer configuration."
++
++        FOX_NATIVE_VENDOR_BOOT_PROTOCOL=2
++
++        [ "$($GETPROP ro.product.device)" = "duchamp" ] ||
++            abort "- Unsupported device for native vendor_boot installation."
++
++        [ "$BOOTMODE" = "false" ] ||
++            abort "- Native vendor_boot installation requires recovery."
++
++        [ "$FOX_NATIVE_VENDOR_BOOT_DEFERRED" = "2" ] ||
++            abort "- Please use a compatible OrangeFox recovery."
++
++        ui_print "- Requesting deferred native vendor_boot installation..."
++
++        printf '%s\n' "fox_repack_vendor_boot" > "$SCREEN" ||
++            abort "- Native recovery installation request failed."
++
++        ui_print "- Native installation request submitted."
++        return 0
++    fi
++
+ local ttmp=$PART
+ local Is_ABD="0"
+ local PART=$(readlink $RECOVERY_PARTITION)
+@@ -938,6 +965,7 @@ Install_OrangeFox_Extras_To_sdcard() {
+ 
+ # main function
+ Main() {
++    FOX_NATIVE_VENDOR_BOOT_PROTOCOL=0
+ 	local internal_SD=""
+ 	local F=0
+ 
+@@ -1005,7 +1033,9 @@ Main() {
+ # Prevent the stock recovery from replacing this recovery
+ 	MountThemAll
+ 	
+-	if [ "$FOX_VANILLA_BUILD" = "1" ]; then
++	if [ "$FOX_NATIVE_VENDOR_BOOT_PROTOCOL" = "2" ]; then
++       ui_print "- Skipping legacy stock recovery modifications."
++    elif [ "$FOX_VANILLA_BUILD" = "1" ]; then
+ 	   ui_print "- Not disabling stock recovery overwrites!"	
+ 	else
+ 	   ui_print "- Disabling stock recovery overwrites..."
+@@ -1017,7 +1047,11 @@ Main() {
+ 	[ "$FOX_RESET_SETTINGS" != "disabled" ] && Reset_Settings "$internal_SD"
+ 
+ # backup recovery.log -> Fox/logs/install.log
+-    ui_print "- Finished."
++    if [ "$FOX_NATIVE_VENDOR_BOOT_PROTOCOL" = "2" ]; then
++        ui_print "- Installer preparation finished."
++    else
++        ui_print "- Finished."
++    fi
+     [ "$BOOTMODE" = "true" ] || {
+ 	mkdir -p $internal_SD/Fox/logs
+ 	ui_print "- Backing up recovery.log to $internal_SD/Fox/logs/install.log ..."
+@@ -1028,6 +1062,13 @@ Main() {
+ # umount
+ 	UnMountThemAll
+ 
++# Return control to native recovery before the partition write.
++    if [ "$FOX_NATIVE_VENDOR_BOOT_PROTOCOL" = "2" ]; then
++        ui_print "- Handing control back to native recovery..."
++        rm -rf "$EX_DIR" || abort "- Installer cleanup failed."
++        exit 0
++    fi
++
+ # Finish and reboot
+ 	ui_print "- Finished installing OrangeFox!" 
+ 	ui_print "- Extra files are in $internal_SD/Fox/"

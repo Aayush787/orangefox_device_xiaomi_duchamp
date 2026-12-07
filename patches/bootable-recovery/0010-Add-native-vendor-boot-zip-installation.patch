@@ -1,0 +1,240 @@
+diff --git a/twrpinstall/twinstall.cpp b/twrpinstall/twinstall.cpp
+index 3691a2f..5bc6cef 100755
+--- a/twrpinstall/twinstall.cpp
++++ b/twrpinstall/twinstall.cpp
+@@ -41,6 +41,9 @@
+ #include <cutils/properties.h>
+ 
+ #include <android-base/unique_fd.h>
++#include <android-base/properties.h>
++#include <cstdlib>
++#include <signal.h>
+ 
+ #include "twcommon.h"
+ #include "mtdutils/mounts.h"
+@@ -170,12 +173,106 @@ static int Prepare_Update_Binary(const char *path, ZipArchiveHandle Zip) {
+ }
+ 
+ 
+-static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype) {
+-	int ret_val, pipe_fd[2], status, zip_verify;
++// Read bounded installer metadata from the opened ZIP.
++static bool ReadFoxInstallerEntry(
++        ZipArchiveHandle zip, const std::string& name,
++        std::string& value) {
++    ZipEntry64 entry {};
++
++    if (!zip ||
++        FindEntry(zip, name, &entry) != 0 ||
++        entry.uncompressed_length == 0 ||
++        entry.uncompressed_length > 131072)
++        return false;
++
++    value.resize(entry.uncompressed_length);
++
++    return ExtractToMemory(
++        zip, &entry,
++        reinterpret_cast<uint8_t*>(&value[0]),
++        value.size()) == 0;
++}
++
++// Reuse the validated native vendor_boot repacker.
++static bool FoxNativeVendorBootInstall(ZipArchiveHandle zip) {
++    ZipEntry64 entry {};
++
++    if (FindEntry(zip, "recovery.img", &entry) != 0 ||
++        entry.uncompressed_length != 67108864) {
++        LOGERR("Invalid OrangeFox installer recovery image\n");
++        return false;
++    }
++
++    char image[] = "/tmp/fox-native-repack-XXXXXX";
++    int fd = mkstemp(image);
++
++    if (fd < 0)
++        return false;
++
++    const bool extracted =
++        ExtractEntryToFile(zip, &entry, fd) == 0;
++
++    const bool closed = close(fd) == 0;
++    bool result = false;
++
++    if (extracted && closed) {
++        twrpRepacker repacker;
++        Repack_Options_struct options {};
++
++        options.Type = REPLACE_RAMDISK;
++        options.Backup_First = false;
++        options.Disable_Verity = false;
++        options.Disable_Force_Encrypt = false;
++
++        LOGINFO("OrangeFox ZIP: invoking native vendor_boot repacker\n");
++
++        result = repacker.Repack_Image_And_Flash(
++            image, options);
++    }
++
++    unlink(image);
++    return result;
++}
++
++static int Run_Update_Binary(
++        const char *path, int* wipe_cache, zip_type ztype,
++        ZipArchiveHandle zip = nullptr) {
++	int ret_val, pipe_fd[2], status = 0, zip_verify;
+ 	int aroma_running = 0;
+ 	char buffer[1024];
+ 	FILE* child_data;
+-	pipe(pipe_fd);
++
++    std::string fox_vars, fox_script;
++
++    const bool native_zip =
++        ztype == UPDATE_BINARY_ZIP_TYPE &&
++        ReadFoxInstallerEntry(
++            zip, "META-INF/debug/fox_build_vars.txt", fox_vars) &&
++        fox_vars.find("FOX_DEVICE=\"duchamp\"") != std::string::npos &&
++        fox_vars.find("FOX_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL=\"1\"")
++            != std::string::npos;
++
++    if (native_zip) {
++        if (android::base::GetProperty("ro.product.device", "") !=
++                "duchamp" ||
++            DataManager::GetIntValue("tw_is_vendor_boot") != 1 ||
++            DataManager::GetIntValue("tw_boot_header_version") != 4 ||
++            !ReadFoxInstallerEntry(
++                zip, UPDATE_BINARY_NAME, fox_script) ||
++            fox_script.find("FOX_NATIVE_VENDOR_BOOT_PROTOCOL=2") ==
++                std::string::npos) {
++            LOGERR("Unsupported OrangeFox native ZIP protocol\n");
++            return INSTALL_ERROR;
++        }
++    }
++
++    bool native_requested = false;
++    bool native_protocol_error = false;
++
++    if (pipe(pipe_fd) != 0) {
++        return INSTALL_ERROR;
++    }
++
+ 
+ 	std::vector<std::string> args;
+     if (ztype == UPDATE_BINARY_ZIP_TYPE) {
+@@ -198,8 +295,24 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+ 	for (size_t i = 0; i < args.size(); i++)
+ 		chr_args[i] = args[i].c_str();
+ 
+-	pid_t pid = fork();
++    pid_t pid = fork();
++
++    if (pid < 0) {
++        close(pipe_fd[0]);
++        close(pipe_fd[1]);
++        return INSTALL_ERROR;
++    }
+ 	if (pid == 0) {
++        if (unsetenv("FOX_NATIVE_VENDOR_BOOT_FD") != 0 ||
++            unsetenv("FOX_NATIVE_VENDOR_BOOT_DEFERRED") != 0) {
++            _exit(1);
++        }
++
++        if (native_zip &&
++            setenv("FOX_NATIVE_VENDOR_BOOT_DEFERRED", "2", 1) != 0) {
++            _exit(1);
++        }
++
+ 		close(pipe_fd[0]);
+ 		execve(chr_args[0], const_cast<char**>(chr_args), environ);
+ 		printf("E:Can't execute '%s': %s\n", chr_args[0], strerror(errno));
+@@ -211,11 +324,27 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+ 
+ 	DataManager::GetValue(TW_SIGNED_ZIP_VERIFY_VAR, zip_verify);
+ 	child_data = fdopen(pipe_fd[0], "r");
++
++    if (!child_data) {
++        close(pipe_fd[0]);
++        kill(pid, SIGKILL);
++        TWFunc::Wait_For_Child(pid, &status, "Updater");
++        return INSTALL_ERROR;
++    }
+ 	while (fgets(buffer, sizeof(buffer), child_data) != NULL) {
+ 		char* command = strtok(buffer, " \n");
+ 		if (command == NULL) {
+ 			continue;
+-		} else if (strcmp(command, "progress") == 0) {
++		} else if (strcmp(command, "fox_repack_vendor_boot") == 0) {
++            if (!native_zip || native_requested ||
++                strtok(NULL, " \n") != nullptr) {
++                LOGERR("Invalid native vendor_boot request\n");
++                native_protocol_error = true;
++            } else {
++                native_requested = true;
++                LOGINFO("OrangeFox ZIP: native installation queued\n");
++            }
++        } else if (strcmp(command, "progress") == 0) {
+ 			char* fraction_char = strtok(NULL, " \n");
+ 			char* seconds_char = strtok(NULL, " \n");
+ 
+@@ -258,7 +387,8 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+ 			LOGERR("unknown command [%s]\n", command);
+ 		}
+ 	}
+-	fclose(child_data);
++	const bool updater_pipe_ok = !ferror(child_data);
++    fclose(child_data);
+ 
+ 	int waitrc = TWFunc::Wait_For_Child(pid, &status, "Updater");
+ 
+@@ -268,7 +398,7 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+     	}
+ 
+   	// if updater-script doesn't find the correct device
+-  	if (WEXITSTATUS (status) == TW_ERROR_WRONG_DEVICE) {
++    if (WIFEXITED(status) && WEXITSTATUS(status) == TW_ERROR_WRONG_DEVICE) {
+        		gui_print_color("error", "\nPossible causes of this error:\n  1. Wrong device\n  2. Wrong firmware\n  3. Corrupt zip\n  4. System not mounted\n  5. Bugged updater-script.\n\nSearch online for \"error %i\". ",
+        			TW_ERROR_WRONG_DEVICE);
+        		gui_print_color("error", "Check \"/tmp/recovery.log\", and look above, for the specific cause of this error.\n\n");
+@@ -279,7 +409,31 @@ static int Run_Update_Binary(const char *path, int* wipe_cache, zip_type ztype)
+       		return INSTALL_ERROR;
+     	}
+ 
+-	return INSTALL_SUCCESS;
++
++    if (native_protocol_error) {
++        LOGERR("OrangeFox native ZIP protocol failed\n");
++        return INSTALL_ERROR;
++    }
++
++    if (native_zip) {
++        if (!native_requested || !updater_pipe_ok ||
++            !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
++            LOGERR("OrangeFox native installation request incomplete\n");
++            return INSTALL_ERROR;
++        }
++
++        LOGINFO("OrangeFox ZIP: updater completed; starting native install\n");
++
++        if (!FoxNativeVendorBootInstall(zip)) {
++            LOGERR("OrangeFox native ZIP installation failed\n");
++            return INSTALL_ERROR;
++        }
++
++        gui_print("- Native vendor_boot installation verified.\n");
++        LOGINFO("OrangeFox ZIP: deferred native installation successful\n");
++    }
++
++    return INSTALL_SUCCESS;
+ }
+ 
+ int TWinstall_zip(const char *path, int *wipe_cache, bool check_for_digest)
+@@ -419,7 +573,7 @@ int TWinstall_zip(const char *path, int *wipe_cache, bool check_for_digest)
+ 					TWFunc::RunFoxScript(FOX_PRE_ROM_FLASH_SCRIPT, path);
+ 	  			}
+ 
+-				ret_val = Run_Update_Binary(path, wipe_cache, UPDATE_BINARY_ZIP_TYPE);
++				ret_val = Run_Update_Binary(path, wipe_cache, UPDATE_BINARY_ZIP_TYPE, Zip);
+ 
+ 				if (DataManager::GetIntValue("fox_processing_asserts") != 0) {
+ 					TWFunc::Fox_Property_Set("ro.product.device", DataManager::GetStrValue("fox_product_device"));
