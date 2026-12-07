@@ -9,6 +9,9 @@ TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
 TW_MAX_BRIGHTNESS := 2047
 TW_DEFAULT_BRIGHTNESS := 400
 
+# Proprietary recovery payload
+include $(DEVICE_PATH)/proprietary.mk
+
 # Userspace fastboot
 TW_INCLUDE_FASTBOOTD := true
 

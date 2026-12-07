@@ -191,3 +191,6 @@ clk-disable-unused.ko
 mtk-pm-domain-disable-unused.ko
 sec.ko
 mtk-mmdvfs-v3-start.ko
+focaltech_touch.ko
+xiaomi_touch.ko
+goodix_core.ko

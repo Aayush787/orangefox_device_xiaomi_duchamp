@@ -396,6 +396,22 @@
     },
     {
       "kind": "kernel",
+      "path": "prebuilt/modules/focaltech_touch.ko",
+      "source": "modules/focaltech_touch.ko",
+      "size": 349048,
+      "sha256": "423cc1f5a4a88e3d2ff4fdcbce86734954d0f9710e0e5995185c6cd2540c27f4",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
+      "path": "prebuilt/modules/goodix_core.ko",
+      "source": "modules/goodix_core.ko",
+      "size": 366272,
+      "sha256": "066014b4cfa191d5a60f98cd52801231655433a61044b732fc05898df8d4be1d",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
       "path": "prebuilt/modules/hwid.ko",
       "source": "modules/hwid.ko",
       "size": 14672,
@@ -1652,6 +1668,14 @@
     },
     {
       "kind": "kernel",
+      "path": "prebuilt/modules/xiaomi_touch.ko",
+      "source": "modules/xiaomi_touch.ko",
+      "size": 36128,
+      "sha256": "1fcf6995d40cd01df0aead6bd3c7b0922e1dfc0f78905619c3b4faf8ba66263d",
+      "mode": "0644"
+    },
+    {
+      "kind": "kernel",
       "path": "prebuilt/modules/zram.ko",
       "source": "modules/zram.ko",
       "size": 76944,
@@ -1665,6 +1689,36 @@
       "size": 52248,
       "sha256": "04de371d00cd7ecf4777ab9fae2bcb050fa9602e09cbf52e83c169abb6e49415",
       "mode": "0644"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/lib/firmware/focaltech_ts_fw.bin",
+      "source": "vendor/firmware/focaltech_ts_fw.bin",
+      "size": 155028,
+      "sha256": "e50c4bd5f1a41b96660e29f061b371a6c79f45c9ec18becd99bbf1cbea1fa451",
+      "mode": "0644",
+      "runtime": "lib/firmware/focaltech_ts_fw.bin",
+      "component": "touchscreen"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/lib/firmware/goodix_cfg_group_duchamp.bin",
+      "source": "vendor/firmware/goodix_cfg_group_duchamp.bin",
+      "size": 1627,
+      "sha256": "e9f6afeb67fe9994b9283dbba9243b489b287e26dca50cc32b8a8514c8fd84bb",
+      "mode": "0644",
+      "runtime": "lib/firmware/goodix_cfg_group_duchamp.bin",
+      "component": "touchscreen"
+    },
+    {
+      "kind": "vendor",
+      "path": "recovery/root/lib/firmware/goodix_firmware_duchamp.bin",
+      "source": "vendor/firmware/goodix_firmware_duchamp.bin",
+      "size": 223744,
+      "sha256": "58ddd5bc3229d7cba968b845ad0521a6d77409083e971c04c2c068d98d95e265",
+      "mode": "0644",
+      "runtime": "lib/firmware/goodix_firmware_duchamp.bin",
+      "component": "touchscreen"
     }
   ]
 }
