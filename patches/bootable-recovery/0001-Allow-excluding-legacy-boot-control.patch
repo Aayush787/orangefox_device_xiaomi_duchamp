@@ -1,0 +1,39 @@
+diff --git a/Android.mk b/Android.mk
+index 2d7d017..4aa3d88 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -165,9 +165,12 @@ endif
+ 
+ ifeq ($(AB_OTA_UPDATER),true)
+     LOCAL_CFLAGS += -DAB_OTA_UPDATER=1
+-    TWRP_REQUIRED_MODULES += libhardware android.hardware.boot@1.0-service android.hardware.boot@1.0-service.rc \
+-    android.hardware.boot@1.1-service android.hardware.boot@1.1-service.rc \
+-    android.hardware.boot@1.2-service android.hardware.boot@1.2-service.rc
++    TWRP_REQUIRED_MODULES += libhardware
++    ifneq ($(TW_EXCLUDE_LEGACY_BOOT_CONTROL),true)
++        TWRP_REQUIRED_MODULES += android.hardware.boot@1.0-service android.hardware.boot@1.0-service.rc \
++            android.hardware.boot@1.1-service android.hardware.boot@1.1-service.rc \
++            android.hardware.boot@1.2-service android.hardware.boot@1.2-service.rc
++    endif
+ endif
+ 
+ ifeq ($(PRODUCT_USE_DYNAMIC_PARTITIONS),true)
+diff --git a/prebuilt/Android.mk b/prebuilt/Android.mk
+index 762fdcf..ae714ba 100644
+--- a/prebuilt/Android.mk
++++ b/prebuilt/Android.mk
+@@ -305,9 +305,11 @@ ifeq ($(TW_USE_DMCTL), true)
+ endif
+ ifeq ($(AB_OTA_UPDATER), true)
+     RECOVERY_BINARY_SOURCE_FILES += $(TARGET_RECOVERY_ROOT_OUT)/system/bin/update_engine_sideload
+-    RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.0-service
+-    RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.1-service
+-    RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.2-service
++    ifneq ($(TW_EXCLUDE_LEGACY_BOOT_CONTROL),true)
++        RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.0-service
++        RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.1-service
++        RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.boot@1.2-service
++    endif
+ endif
+ ifeq ($(PRODUCT_USE_DYNAMIC_PARTITIONS),true)
+     ifeq ($(TW_ENABLE_ALL_PARTITION_TOOLS),true)

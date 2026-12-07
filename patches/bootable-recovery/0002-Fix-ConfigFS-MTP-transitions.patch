@@ -1,0 +1,139 @@
+diff --git a/etc/init.rc b/etc/init.rc
+--- a/etc/init.rc
++++ b/etc/init.rc
+@@ -234,8 +234,11 @@
+     stop adbd
+     stop fastbootd
+     setprop sys.usb.ffs.ready 0
++    setprop sys.usb.ffs.mtp.ready 0
+     rm /config/usb_gadget/g1/configs/b.1/f1
+-    setprop sys.usb.state ${sys.usb.config}
++    rm /config/usb_gadget/g1/configs/b.1/f2
++    write /config/usb_gadget/g1/os_desc/use 0
++    setprop sys.usb.state none
+ 
+ on property:sys.usb.config=sideload && property:sys.usb.ffs.ready=1 && property:sys.usb.configfs=1
+     write /config/usb_gadget/g1/idProduct 0x${ro.recovery.usb.adb.pid}
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -45,6 +45,7 @@
+ #include <sys/types.h>
+ #include <linux/types.h>
+ #include <linux/netlink.h>
++#include <chrono>
+ #include <android-base/chrono_utils.h>
+ #include <android-base/file.h>
+ #include <android-base/logging.h>
+@@ -3114,11 +3115,13 @@
+ 
+ bool TWPartitionManager::Enable_MTP(void) {
+ #ifdef TW_HAS_MTP
+-	if (mtppid) {
++	if (mtppid > 0) {
+ 		LOGINFO("MTP already enabled\n");
+ 		return true;
+ 	}
+ 
++	const bool configfs = android::base::GetBoolProperty("sys.usb.configfs", false);
++	const auto timeout = std::chrono::seconds(5);
+ 	int mtppipe[2];
+ 
+ 	if (pipe(mtppipe) < 0) {
+@@ -3128,7 +3131,17 @@
+ 
+ 	char old_value[PROPERTY_VALUE_MAX];
+ 	property_get("sys.usb.config", old_value, "");
+-	if (strcmp(old_value, "mtp,adb") != 0) {
++	if (configfs) {
++		if (!android::base::SetProperty("sys.usb.config", "none") ||
++		    !android::base::WaitForProperty("sys.usb.state", "none", timeout) ||
++		    !android::base::SetProperty("sys.usb.config", "mtp,adb")) {
++			close(mtppipe[0]);
++			close(mtppipe[1]);
++			Disable_MTP();
++			gui_err("mtp_fail=Failed to enable MTP");
++			return false;
++		}
++	} else if (strcmp(old_value, "mtp,adb") != 0) {
+ 		char vendor[PROPERTY_VALUE_MAX];
+ 		char product[PROPERTY_VALUE_MAX];
+ 		property_set("sys.usb.config", "none");
+@@ -3145,15 +3158,24 @@
+ 	 */
+ 	twrpMtp *mtp = new twrpMtp(DataManager::GetIntValue("tw_mtp_debug"));
+ 	mtppid = mtp->forkserver(mtppipe);
+-	if (mtppid) {
++	if (mtppid > 0) {
+ 		close(mtppipe[0]); // Host closes read side
+ 		mtp_write_fd = mtppipe[1];
++		if (configfs &&
++		    !android::base::WaitForProperty("sys.usb.state", "mtp,adb", timeout)) {
++			Disable_MTP();
++			gui_err("mtp_fail=Failed to enable MTP");
++			return false;
++		}
+ 		DataManager::SetValue("tw_mtp_enabled", 1);
+ 		Add_All_MTP_Storage();
+ 		return true;
+ 	} else {
++		mtppid = 0;
+ 		close(mtppipe[0]);
+ 		close(mtppipe[1]);
++		if (configfs)
++			Disable_MTP();
+ 		gui_err("mtp_fail=Failed to enable MTP");
+ 		return false;
+ 	}
+@@ -3181,10 +3203,21 @@
+ }
+ 
+ bool TWPartitionManager::Disable_MTP(void) {
++	const bool configfs = android::base::GetBoolProperty("sys.usb.configfs", false);
++	const auto timeout = std::chrono::seconds(5);
+ 	char old_value[PROPERTY_VALUE_MAX];
+-	property_set("sys.usb.ffs.mtp.ready", "0");
+ 	property_get("sys.usb.config", old_value, "");
+-	if (strcmp(old_value, "adb") != 0) {
++	if (configfs) {
++		if (strcmp(old_value, "adb") != 0 ||
++		    android::base::GetProperty("sys.usb.state", "") != "adb") {
++			if (!android::base::SetProperty("sys.usb.config", "none") ||
++			    !android::base::WaitForProperty("sys.usb.state", "none", timeout)) {
++				LOGERR("Failed to clear MTP USB configuration\n");
++				return false;
++			}
++		}
++	} else if (strcmp(old_value, "adb") != 0) {
++		property_set("sys.usb.ffs.mtp.ready", "0");
+ 		char vendor[PROPERTY_VALUE_MAX];
+ 		char product[PROPERTY_VALUE_MAX];
+ 		property_set("sys.usb.config", "none");
+@@ -3197,21 +3230,22 @@
+ 		usleep(2000);
+ 	}
+ #ifdef TW_HAS_MTP
+-	if (mtppid) {
++	if (mtppid > 0) {
+ 		LOGINFO("Disabling MTP\n");
+ 		int status;
+ 		kill(mtppid, SIGKILL);
++		while (waitpid(mtppid, &status, 0) < 0 && errno == EINTR) {}
+ 		mtppid = 0;
+-		// We don't care about the exit value, but this prevents a zombie process
+-		waitpid(mtppid, &status, 0);
+ 		close(mtp_write_fd);
+ 		mtp_write_fd = -1;
+ 	}
+ #endif
+-	property_set("sys.usb.config", "adb");
++	property_set("sys.usb.ffs.mtp.ready", "0");
++	const bool usb_ok = android::base::SetProperty("sys.usb.config", "adb") &&
++	    (!configfs || android::base::WaitForProperty("sys.usb.state", "adb", timeout));
+ #ifdef TW_HAS_MTP
+ 	DataManager::SetValue("tw_mtp_enabled", 0);
+-	return true;
++	return usb_ok;
+ #endif
+ 	return false;
+ }

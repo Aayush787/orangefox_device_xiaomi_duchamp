@@ -25,6 +25,10 @@ TARGET_RECOVERY_DEVICE_DIRS += device/xiaomi/duchamp
 PRODUCT_MAX_PAGE_SIZE_SUPPORTED := 4096
 PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := true
 
+# MediaTek AIDL boot control HAL
+PRODUCT_PACKAGES += \
+    android.hardware.boot-service.mediatek_recovery
+
 # Native Virtual A/B snapshot daemon
 PRODUCT_PACKAGES += snapuserd.recovery
 
