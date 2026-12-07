@@ -1,0 +1,44 @@
+{
+  "baseline": "720dee6adc2281b377769fa96a1dc6b80ffdcef7",
+  "patch_projects": {
+    "bootable-recovery": {
+      "path": "bootable/recovery",
+      "revision": "2a59df001b3cd201f1bcb7deda1b2ac927216467"
+    },
+    "system-sepolicy": {
+      "path": "system/sepolicy",
+      "revision": "9641d92817ae79b2d4cd02dfe5c24de7de2014b4"
+    },
+    "vendor-recovery": {
+      "path": "vendor/recovery",
+      "revision": "1998cfcaca9bb247ea20d587e565676faa281de9"
+    }
+  },
+  "source_projects": {
+    "mediatek-bootcontrol": {
+      "path": "hardware/mediatek",
+      "revision": "68f9be72a32bca66e7c63d69e9739b18f13c8b48",
+      "url": "https://github.com/LineageOS/android_hardware_mediatek.git"
+    },
+    "build/make": {
+      "path": "build/make",
+      "revision": "2709bd0baf0b2ae2299b5f5654bf5e1b46a26370"
+    },
+    "system/core": {
+      "path": "system/core",
+      "revision": "1e08a1374a2ebebd1ae828e44a53535f12c30258"
+    },
+    "system/vold": {
+      "path": "system/vold",
+      "revision": "d491ab8f1bd0c7f11d62aca309e029ed00d968d7"
+    },
+    "system/security": {
+      "path": "system/security",
+      "revision": "d614e274b585a67e80d3d3fbc3a6e9f695998f78"
+    },
+    "hardware/interfaces": {
+      "path": "hardware/interfaces",
+      "revision": "bdefb2a8bce20dc15882d4ab668fb628c427e26b"
+    }
+  }
+}
