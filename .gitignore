@@ -1,0 +1,20 @@
+# Build artifacts
+/out/
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE configuration
+.idea/
+.vscode/
+
+# Local firmware dumps
+/dumps/
+/local/
