@@ -30,3 +30,6 @@ odm_dlkm                                 /odm_dlkm        erofs    ro           
 
 # Bootloader message partition
 /dev/block/by-name/misc /misc emmc defaults defaults
+
+# USB OTG removable storage
+/devices/platform/soc/11201000.usb0/11200000.xhci0/usb* /usb_otg auto defaults voldmanaged=usb:auto,storage,removable

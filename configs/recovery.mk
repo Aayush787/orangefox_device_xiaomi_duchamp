@@ -52,3 +52,6 @@ TW_EXCLUDE_APEX := true
 
 # Recovery GUI frame rate
 TW_FRAMERATE := 60
+
+# USB OTG NTFS filesystem support
+TW_INCLUDE_NTFS_3G := true

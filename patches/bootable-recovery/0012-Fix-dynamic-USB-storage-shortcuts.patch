@@ -1,0 +1,102 @@
+diff --git a/gui/action.cpp b/gui/action.cpp
+index 554eb4b9ae7e29e63d72f7f45cb233da7447b407..612c878bbd826f549d6879767bd701251bf77110 100644
+--- a/gui/action.cpp
++++ b/gui/action.cpp
+@@ -220,6 +220,7 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
+       ADD_ACTION(check_and_reload);
+       ADD_ACTION(readBackup);
+       ADD_ACTION(set);
++	ADD_ACTION(open_usb_storage);
+       ADD_ACTION(clear);
+       ADD_ACTION(mount);
+       ADD_ACTION(unmount);
+@@ -931,6 +932,51 @@ int GUIAction::checkbackupfolder(std::string arg __unused)
+   return 0;
+ }
+ 
++int GUIAction::open_usb_storage(std::string arg)
++{
++    std::vector<PartitionList> storage;
++    PartitionManager.Get_Partition_List("storage", &storage);
++
++    std::string path;
++
++    // Prefer detected USB partitions.
++    for (const auto& part : storage) {
++        if (part.Mount_Point.find("/usb_otg-") != 0)
++            continue;
++
++        if (PartitionManager.Mount_By_Path(part.Mount_Point, false)
++                && PartitionManager.Is_Mounted_By_Path(part.Mount_Point)) {
++            path = part.Mount_Point;
++            break;
++        }
++    }
++
++    // Support unpartitioned USB drives.
++    if (path.empty()) {
++        if (PartitionManager.Mount_By_Path("/usb_otg", false)
++                && PartitionManager.Is_Mounted_By_Path("/usb_otg"))
++            path = "/usb_otg";
++    }
++
++    if (path.empty()) {
++        gui_msg(Msg(msg::kError,
++            "usb_storage_unavailable=No USB storage could be mounted."));
++        return 0;
++    }
++
++    if (arg == "files") {
++        DataManager::SetValue("tw_file_location1", path);
++        DataManager::SetValue("tw_reload_fm", 1);
++        gui_changePage("filemanagerlist");
++    } else if (arg == "zip") {
++        DataManager::SetValue("tw_zip_location_tmp", path);
++        DataManager::SetValue("tw_reload_fm", 1);
++        gui_changePage(DataManager::GetStrValue("sp_back").c_str());
++    }
++
++    return 0;
++}
++
+ int GUIAction::set(std::string arg)
+ {
+   if (arg.find('=') != string::npos)
+diff --git a/gui/objects.hpp b/gui/objects.hpp
+index 998a0bec45053fc86b36ef77fe4e7ff29bbfe9bf..c66d843c2d6ec6117ca76d3ff544c37a36105b21 100644
+--- a/gui/objects.hpp
++++ b/gui/objects.hpp
+@@ -570,6 +570,7 @@ protected:
+ 	int get_chmod(std::string arg);
+ 	int set_chmod(std::string arg);
+ 	int set(std::string arg);
++	int open_usb_storage(std::string arg);
+ 	int clear(std::string arg);
+ 	int mount(std::string arg);
+ 	int unmount(std::string arg);
+diff --git a/gui/theme/portrait_hdpi/pages/templates/templates.xml b/gui/theme/portrait_hdpi/pages/templates/templates.xml
+index 0e20d2a632dc82ee4473e67da8fabd875bc4fc63..f9e1f6999cce4ab97b1f8c86af2cccaa5e959749 100644
+--- a/gui/theme/portrait_hdpi/pages/templates/templates.xml
++++ b/gui/theme/portrait_hdpi/pages/templates/templates.xml
+@@ -28,9 +28,7 @@
+ 				<listitem name="{@usb_storage}">
+ 					<icon res="usb"/>
+ 					<condition var1="fileexists" var2="/usb_otg"/>
+-					<action function="set">tw_file_location1=/usb_otg</action>
+-					<action function="set">tw_reload_fm=1</action>
+-					<action function="page">filemanagerlist</action>
++					<action function="open_usb_storage">files</action>
+ 				</listitem>
+ 				<listitem name="NAS Storage">
+ 					<icon res="smb_share"/>
+@@ -96,9 +94,7 @@
+ 				<listitem name="{@usb_storage}">
+ 					<icon res="usb"/>
+ 					<condition var1="fileexists" var2="/usb_otg"/>
+-					<action function="set">tw_zip_location_tmp=/usb_otg</action>
+-					<action function="set">tw_reload_fm=1</action>
+-					<action function="page">%sp_back%</action>
++					<action function="open_usb_storage">zip</action>
+ 				</listitem>
+ 			</listbox>
+ 
