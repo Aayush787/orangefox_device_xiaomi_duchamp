@@ -1,0 +1,15 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 6db00e7f0d8f3e79f5979342c8a22bd5e53ba0a2..d4b727085c565ce33a3ad4bc52b8a8b2eda40114 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -4962,7 +4962,9 @@ void TWPartitionManager::Check_UsbOtg_Status() {
+ 	if (usbotg && !usbotg->Primary_Block_Device.empty()) {
+ 		usbotg_prim = usbotg->Primary_Block_Device;
+ 		usbotg_alt = usbotg->Alternate_Block_Device;
+-	} else return;
++	} else if (usbotg && usbotg_mounted) {
++                goto unmount;
++        } else return;
+ 
+ 	if (TWFunc::Path_Exists(usbotg_prim) || (!usbotg_alt.empty() && TWFunc::Path_Exists(usbotg_alt))) {
+ 		// Auto-mount only once when usb_otg was connected

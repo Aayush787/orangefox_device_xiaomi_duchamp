@@ -12,3 +12,4 @@ f5eda339683fe2b5c4f775fd17c77a970509bb8d80e2b9c458dce2f484c9154d  patches/bootab
 c7207b72bad0af489d01674d26e683d45fffc2eb25c8e34c7a0df3200646580a  patches/system-sepolicy/0001-Enforce-logd-and-ueventd-in-recovery.patch
 afb43f3cbb6e1cd68f11557c7b9ef681d363bd088ea2dbcdc64b57ebbfb394b5  patches/vendor-recovery/0001-Use-native-Duchamp-zip-installation.patch
 6e97b4dc462d682e9930c1b5493094e0aa4ee54ec754d036ced6526e3f63fe73  patches/bootable-recovery/0012-Fix-dynamic-USB-storage-shortcuts.patch
+842a4694f35f2e4db8c252367670e17263e9775aad5373cb8f5672f5c86eae8d  patches/bootable-recovery/0013-Restore-MTP-after-USB-OTG-removal.patch
