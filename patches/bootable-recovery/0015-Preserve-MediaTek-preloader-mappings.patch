@@ -1,0 +1,18 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index d4b7270..9bdeaee 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -4911,7 +4911,12 @@ bool TWPartitionManager::Unmap_Super_Devices() {
+ 		while ((de = readdir(d)) != NULL) {
+ 			if (de->d_type == DT_LNK) {
+ 				std::string partition = de->d_name;
+-				if (strcmp(partition.c_str(),"userdata") != 0){
++				// Preserve userdata and MediaTek preloader mappings.
++                            if (partition != "userdata" &&
++                                partition != "pl_a" &&
++                                partition != "pl_b" &&
++                                partition != "preloader_raw_a" &&
++                                partition != "preloader_raw_b") {
+ 					LOGINFO("removing dynamic partition: %s\n", partition.c_str());
+ 					destroyed = DestroyLogicalPartition(partition);
+ 					if (!destroyed) {

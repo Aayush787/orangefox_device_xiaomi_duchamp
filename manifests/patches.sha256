@@ -14,3 +14,4 @@ afb43f3cbb6e1cd68f11557c7b9ef681d363bd088ea2dbcdc64b57ebbfb394b5  patches/vendor
 6e97b4dc462d682e9930c1b5493094e0aa4ee54ec754d036ced6526e3f63fe73  patches/bootable-recovery/0012-Fix-dynamic-USB-storage-shortcuts.patch
 842a4694f35f2e4db8c252367670e17263e9775aad5373cb8f5672f5c86eae8d  patches/bootable-recovery/0013-Restore-MTP-after-USB-OTG-removal.patch
 b275107e056998ff41469162fbc40face702aec720bfb08e62f0313e0bd812a0  patches/bootable-recovery/0014-Skip-DRM-framebuffer-updates-while-blanked.patch
+905274d723dfb8b8062972cc4f5ab8777c2db907d15d2feb8156f34fd82b7042  patches/bootable-recovery/0015-Preserve-MediaTek-preloader-mappings.patch
