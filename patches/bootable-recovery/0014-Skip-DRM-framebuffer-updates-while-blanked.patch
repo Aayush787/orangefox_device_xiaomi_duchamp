@@ -1,0 +1,15 @@
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 0cc80f5cb0c00368556174c35dac0dbfe54ec6f9..45446386ef3b2eca2727a559cbc9ee4d98ae1f4b 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -1147,6 +1147,10 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+ }
+ 
+ static GRSurface* drm_flip(minui_backend* backend __unused) {
++    // Skip framebuffer updates while the display is blanked.
++    if (current_blank_state)
++        return draw_buf;
++
+     memcpy(drm_surfaces[current_buffer]->base.data,
+             draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+     update_plane_fb();
