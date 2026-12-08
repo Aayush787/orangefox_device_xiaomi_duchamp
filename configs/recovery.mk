@@ -55,3 +55,6 @@ TW_FRAMERATE := 60
 
 # USB OTG NTFS filesystem support
 TW_INCLUDE_NTFS_3G := true
+
+# Native userdata device-mapper cleanup before formatting.
+TW_USE_DMCTL := true
